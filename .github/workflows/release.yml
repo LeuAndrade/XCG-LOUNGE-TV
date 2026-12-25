@@ -1,0 +1,28 @@
+name: Publish XCG-Lounge TV 0.6.0
+on:
+  push:
+    branches: [release/v0.6.0]
+permissions:
+  contents: write
+concurrency: xcg-lounge-release-0.6.0
+jobs:
+  publish:
+    if: github.repository == 'LeuAndrade/XCG-LOUNGE-TV'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify original release files
+        run: |
+          cat parts/XCG-Lounge-TV-0.6.0.apk.0? > XCG-Lounge-TV-0.6.0.apk
+          cat parts/XCG-Lounge-TV-0.6.0-source.zip.0? > XCG-Lounge-TV-0.6.0-source.zip
+          sha256sum --check SHA256SUMS
+      - name: Publish APK and corresponding source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v0.6.0 XCG-Lounge-TV-0.6.0.apk XCG-Lounge-TV-0.6.0-source.zip \
+            --repo LeuAndrade/XCG-LOUNGE-TV --target e73388476c19f5fbfb6ba947cad397804622612eb70bc19f36ae5917ff7cb7d8 \
+            --title "XCG-Lounge TV 0.6.0" --notes-file release-notes.md
