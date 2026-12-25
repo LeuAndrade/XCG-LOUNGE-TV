@@ -1,0 +1,11 @@
+XCG-Lounge TV 0.6.0, 20 de dezembro de 2026
+Cliente independente para Android TV. Sem vínculo com Microsoft ou Xbox.
+Este código, incluindo a adaptação de autenticação, sinalização e entrada de XStreaming
+(Geocld e colaboradores, https://github.com/Geocld/XStreaming), é distribuído sob
+AGPL versão 3. Veja LICENSE.txt e o pacote de fontes que acompanha a versão.
+A interface Android, o player local e os adaptadores de vídeo foram desenvolvidos
+para este projeto. Os protocolos podem mudar sem aviso.
+WebRTC SDK for Android 125.6422.07, The WebRTC Project Authors, WEBRTC.txt.
+ZXing Core 3.5.3, ZXing Authors, Apache License 2.0, ZXING.txt.
+Marcas, dados da loja, capas e capturas pertencem a seus respectivos titulares.
+O catálogo inicial é uma consulta à loja brasileira de 20 de dezembro de 2026.

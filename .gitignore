@@ -1,0 +1,19 @@
+# Local Android toolchain, signing keys and generated files
+/tools/
+/build/
+*.apk
+*.aab
+*.idsig
+*.jks
+*.keystore
+*.p12
+local.properties
+.env
+.env.*
+# Editors and test dependencies
+.idea/
+*.iml
+.vscode/
+.DS_Store
+__pycache__/
+node_modules/

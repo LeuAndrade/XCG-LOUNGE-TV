@@ -1,0 +1,23 @@
+<!doctype html><html><head><meta name="viewport" content="width=device-width"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob:"><style>*{margin:0}video{display:block;width:100vw;height:100vh;background:black;object-fit:contain}</style></head><body><video id="v" autoplay playsinline></video><script>
+const out=(k,d='')=>Host.event(k,d), channels={}, candidates=[],video=document.querySelector('video');
+let pc,remote=false,complete=false,sent=false,prev;
+function flush(){if(remote&&complete&&!sent){sent=true;out('ice',JSON.stringify(candidates))}}
+async function begin(){
+ pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}],bundlePolicy:'max-bundle'});
+ let stream=new MediaStream();video.srcObject=stream;video.onplaying=()=>{if(video.videoWidth)out('play')};video.onresize=()=>{if(video.videoWidth)out('play')};
+ pc.ontrack=e=>{stream.addTrack(e.track);video.play().catch(()=>{})};
+ pc.onicecandidate=e=>{if(e.candidate)candidates.push(e.candidate.toJSON());else{complete=true;flush()}};
+ pc.oniceconnectionstatechange=()=>{if(['connected','completed'].includes(pc.iceConnectionState))out('connected');if(pc.iceConnectionState==='failed')out('fail','ICE')};
+ for(let k of ['video','audio'])pc.addTransceiver(k,{direction:k==='audio'?'sendrecv':'recvonly'});
+ for(let k of ['chat','control','input','message'])channels[k]=pc.createDataChannel(k,{protocol:k==='input'?'1.0':k+'V1'});
+ const required=['message','control','input'];for(const k of required) channels[k].onopen=()=>{if(required.every(n=>channels[n].readyState==='open'))out('open')};
+ channels.message.onmessage=e=>out('msg',e.data);
+ let d=await pc.createOffer();await pc.setLocalDescription(d);out('offer',d.sdp)
+}
+async function answer(sdp){await pc.setRemoteDescription({type:'answer',sdp});remote=true;flush();setTimeout(()=>{complete=true;flush()},7000)}
+async function ice(a){let n=0;for(const c of a){try{await pc.addIceCandidate(c);n++}catch(e){}}out('accepted',String(n));if(!n)out('fail','ICE • 0')}
+function tx(k,d,b){let c=channels[k];if(c&&c.readyState==='open'&&c.bufferedAmount<262144)c.send(b?Uint8Array.from(atob(d),x=>x.charCodeAt(0)):d)}
+async function stats(){let r=await pc.getStats(),ping='—',t;for(let s of r.values()){if(s.type==='candidate-pair'&&s.currentRoundTripTime!=null)ping=Math.round(s.currentRoundTripTime*1000)+' ms';if(s.type==='inbound-rtp'&&s.kind==='video')t=s}
+if(t){out('rtp',String(t.bytesReceived||0)+','+String(t.framesDecoded||0));out('stats',video.videoWidth+' × '+video.videoHeight+'  •  '+(t.framesPerSecond??'—')+' fps  •  '+(prev?((t.bytesReceived-prev.bytesReceived)*.008/(t.timestamp-prev.timestamp)).toFixed(1):'—')+' Mbps  •  RTT '+ping+'  •  '+t.packetsLost+' ↓');prev=t}}
+window.onunhandledrejection=e=>out('fail',e.reason.name);out('ready')
+</script></body></html>
