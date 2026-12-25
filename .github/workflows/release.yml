@@ -1,37 +1,24 @@
-name: Publish XCG-Lounge TV 0.6.0
+name: Update XCG-Lounge TV 0.6.0 release notes
 on:
   push:
     branches: [release/v0.6.0]
+    paths: [release-notes.md]
 permissions:
   contents: write
 concurrency: xcg-lounge-release-0.6.0
 jobs:
-  publish:
+  notes:
     if: github.repository == 'LeuAndrade/XCG-LOUNGE-TV'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 3
     steps:
-      - name: Download the staged files by Git blob ID
+      - name: Update the existing description only
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: LeuAndrade/XCG-LOUNGE-TV
         run: |
-          mkdir -p parts
-          gh api -H 'Accept: application/vnd.github.raw+json' "repos/LeuAndrade/XCG-LOUNGE-TV/git/blobs/382e18a1c4e4c95c75170dea93e355eb0037f15d530bc27de8eb80a370d45a0d" > parts/XCG-Lounge-TV-0.6.0-source.zip.00
-          gh api -H 'Accept: application/vnd.github.raw+json' "repos/LeuAndrade/XCG-LOUNGE-TV/git/blobs/46cae54a930ab247d6e253dfd6c0106f46ce40230b145d7b1823429e837c2f9f" > parts/XCG-Lounge-TV-0.6.0-source.zip.01
-          gh api -H 'Accept: application/vnd.github.raw+json' "repos/LeuAndrade/XCG-LOUNGE-TV/git/blobs/a6422c69baf88da65a765db86af585a4815c0501e9076e5f7cba3d01b2a467c4" > parts/XCG-Lounge-TV-0.6.0.apk.00
-          gh api -H 'Accept: application/vnd.github.raw+json' "repos/LeuAndrade/XCG-LOUNGE-TV/git/blobs/7c64b308c7d24e12663dc6b1fbebdb442af2ddf8f5bd6c170707245552d8cdd4" > parts/XCG-Lounge-TV-0.6.0.apk.01
-          gh api -H 'Accept: application/vnd.github.raw+json' "repos/LeuAndrade/XCG-LOUNGE-TV/git/blobs/bfd7c1aa74dd6ba5f1ae3db90ed5737481b915b7fd3027ded5544d7688c5fe0c" > SHA256SUMS
-          gh api -H 'Accept: application/vnd.github.raw+json' "repos/LeuAndrade/XCG-LOUNGE-TV/git/blobs/b7054d056554040d97ad2555b57b4fb7d27d747c3e39f69073839b48e75f2f00" > release-notes.md
-      - name: Verify original release files
-        run: |
-          cat parts/XCG-Lounge-TV-0.6.0.apk.0? > XCG-Lounge-TV-0.6.0.apk
-          cat parts/XCG-Lounge-TV-0.6.0-source.zip.0? > XCG-Lounge-TV-0.6.0-source.zip
-          sha256sum --check SHA256SUMS
-      - name: Publish APK and corresponding source
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          test "$(gh api repos/LeuAndrade/XCG-LOUNGE-TV/commits/main --jq .sha)" = "e73388476c19f5fbfb6ba947cad397804622612eb70bc19f36ae5917ff7cb7d8"
-          gh release create v0.6.0 XCG-Lounge-TV-0.6.0.apk XCG-Lounge-TV-0.6.0-source.zip \
-            --repo LeuAndrade/XCG-LOUNGE-TV --target main \
-            --title "XCG-Lounge TV 0.6.0" --notes-file release-notes.md
+          set -euo pipefail
+          gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GH_REPO/contents/release-notes.md?ref=$GITHUB_SHA" > notes.md
+          test -s notes.md
+          test "$(gh api "repos/$GH_REPO/releases/tags/v0.6.0" --jq .id)" = "497708845"
+          gh release edit v0.6.0 --notes-file notes.md
