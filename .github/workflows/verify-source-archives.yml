@@ -1,0 +1,50 @@
+name: Correct v0.6.0 source archives
+on:
+  push:
+    branches: [release/v0.6.0]
+    paths: [.github/workflows/verify-source-archives.yml]
+permissions:
+  contents: write
+concurrency: xcg-lounge-release-0.6.0
+jobs:
+  verify:
+    if: github.repository == 'LeuAndrade/XCG-LOUNGE-TV'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: repos/LeuAndrade/XCG-LOUNGE-TV
+      EXPECTED: e73388476c19f5fbfb6ba947cad397804622612eb70bc19f36ae5917ff7cb7d8
+      SOURCE: 6ad888034e45c29e3d96b58d7605ab6ac45f9d7e9b24c6afb2e10566fc3c3158
+    steps:
+      - name: Advance the tag to the complete v0.6.0 source without forcing or replacing assets
+        run: |
+          set -euo pipefail
+          test "$(gh api "$REPO/releases/tags/v0.6.0" --jq .id)" = "497708845"
+          test "$(gh api "$REPO/commits/main" --jq .sha)" = "$SOURCE"
+          current=$(gh api "$REPO/git/ref/tags/v0.6.0" --jq .object.sha)
+          if [ "$current" = "$EXPECTED" ]; then
+            gh api -X PATCH "$REPO/git/refs/tags/v0.6.0" -f sha="$SOURCE" -F force=false --jq .object.sha
+          fi
+          test "$(gh api "$REPO/git/ref/tags/v0.6.0" --jq .object.sha)" = "$SOURCE"
+      - name: Compare both GitHub downloads with every file in the release commit
+        run: |
+          set -euo pipefail
+          gh api "$REPO/git/trees/$SOURCE?recursive=1" > tree.json
+          gh api "$REPO/zipball/v0.6.0" > source.zip
+          gh api "$REPO/tarball/v0.6.0" > source.tar.gz
+          python3 - <<'PY'
+          import hashlib, json, tarfile, zipfile
+          expected = {f["path"]: f["sha"] for f in json.load(open("tree.json"))["tree"] if f["type"] == "blob"}
+          assert len(expected) == 63 and "src/tv/aurora/Main.java" in expected
+          def verify(name, files):
+              found = {}
+              for path, data in files:
+                  found[path.split("/", 1)[1]] = hashlib.sha256(b"blob %d\0" % len(data) + data).hexdigest()
+              assert found == expected, [p for p in expected if found.get(p) != expected[p]]
+              print(name, len(found), "files match the release source")
+          with zipfile.ZipFile("source.zip") as z:
+              verify("ZIP", ((f.filename, z.read(f)) for f in z.infolist() if not f.is_dir()))
+          with tarfile.open("source.tar.gz") as t:
+              verify("TAR.GZ", ((f.name, t.extractfile(f).read()) for f in t if f.isfile()))
+          PY
